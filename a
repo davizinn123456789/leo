@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Loja de Suplementos</title>
+    <style>
+        /* oi pssor aprendi a fazer comenario*/
+        * { box-sizing: border-box; 
+            margin: 0; padding: 0; 
+        }
+        
+        body { 
+            font-family: 'Segoe UI', Tahoma, sans-serif; 
+            background: #121212; 
+            padding: 20px; 
+            color: #f4f4f4; 
+        }
+
+        h1 { 
+            text-align: center; 
+            color: #ff3333; 
+            margin-bottom: 20px; 
+        }
+
+        .grade-produtos { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); 
+            gap: 20px; 
+        }
+
+        .card-produto { 
+            background: #1e1e1e; 
+            padding: 20px; 
+            border-radius: 12px; 
+            border: 1px solid #333; 
+        }
+
+        .galeria-fotos { 
+            display: flex; 
+            gap: 5px;
+            margin-bottom: 10px; 
+            overflow-x: auto; 
+        }
+
+        .foto { 
+            width: 50px; 
+            height: 50px; 
+            object-fit: cover; 
+            border-radius: 4px; 
+        }
+
+        button.btn-acao { 
+            background: #ff3333; 
+            color: #fff; 
+            border: none; 
+            padding: 10px; 
+            width: 100%; 
+            cursor: pointer; 
+            border-radius: 6px; 
+            font-weight: bold; 
+        }
+
+        #secao-carrinho { 
+            background: #1e1e1e; 
+            padding: 20px; 
+            margin-top: 40px; 
+            border-radius: 12px; 
+            border-top: 4px solid #ff3333; 
+        }
+
+        .estrela { 
+            cursor: pointer; 
+            color: #ccc; 
+            font-size: 20px; 
+        }
+
+        .estrela.ativa { 
+            color: #ffeb3b; 
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Suplementos Profissionais</h1>
+    <div id="lista-produtos" class="grade-produtos"></div>
+
+    <div id="secao-carrinho">
+        <h2>Seu Carrinho 🛒</h2>
+        <ul id="itens-carrinho"></ul>
+        <h3>Total: R$ <span id="valor-total">0.00</span></h3>
+    </div>
+
+    <script>
+        // Banco de dados fake tendeu
+        const produtos = [
+            { id: 1, nome: "Whey Protein 1KG", preco: 120.00, desc: "Recuperação muscular.", fotos: ["https://images.unsplash.com/photo-1577478530349-2c0702d13773?w=100", "https://images.unsplash.com/photo-1628191140303-4e4130644026?w=100", "https://images.unsplash.com/photo-1594737625785-a689b422c79b?w=100", "https://images.unsplash.com/photo-1583905973711-209074092d1c?w=100", "https://images.unsplash.com/photo-1620188526357-ff08e03da264?w=100"] },
+            { id: 2, nome: "Creatina 300g", preco: 89.90, desc: "Aumento de força.", fotos: ["https://images.unsplash.com/photo-1584735935682-2f2269d2d5d4?w=100", "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=100", "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=100", "https://images.unsplash.com/photo-1571731956684-1d898587d46c?w=100", "https://images.unsplash.com/photo-1598971639058-fabc3310b0e1?w=100"] },
+            { id: 3, nome: "Pré-Treino Explosivo", preco: 145.50, desc: "Foco e energia.", fotos: ["https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=100", "https://images.unsplash.com/photo-1546483889-4674681335c0?w=100", "https://images.unsplash.com/photo-1517343916298-744386708b77?w=100", "https://images.unsplash.com/photo-1574680178050-55c6a6a96e0a?w=100", "https://images.unsplash.com/photo-1580261456003-8d070b435211?w=100"] }
+        ];
+
+        let carrinho = JSON.parse(localStorage.getItem('cart')) || [];
+
+        function renderizarPagina() {
+            const containerProdutos = document.getElementById('lista-produtos');
+            
+            containerProdutos.innerHTML = produtos.map(produto => `
+                <div class="card-produto">
+                    <div class="galeria-fotos">
+                        ${produto.fotos.map(url => `<img src="${url}" class="foto">`).join('')}
+                    </div>
+                    <h3>${produto.nome}</h3>
+                    <p>R$ ${produto.preco.toFixed(2)}</p>
+                    <p>${produto.desc}</p>
+                    
+                    <div id="notas-${produto.id}" style="margin-bottom:10px">
+                        ${[1,2,3,4,5].map(n => `<span class="estrela" onclick="avaliarProduto(${produto.id}, ${n})">★</span>`).join('')}
+                    </div>
+                    
+                    <button class="btn-acao" onclick="adicionarAoCarrinho(${produto.id})">Adicionar</button>
+                </div>
+            `).join('');
+            
+            atualizarCarrinhoVisual();
+        }
+
+        // Sistema de avaliacao
+        function avaliarProduto(id, nota) {
+            const estrelas = document.querySelectorAll(`#notas-${id} .estrela`);
+            estrelas.forEach((estrela, index) => {
+                estrela.className = index < nota ? 'estrela ativa' : 'estrela';
+            });
+        }
+
+        function adicionarAoCarrinho(id) {
+            const produtoSelecionado = produtos.find(p => p.id === id);
+            carrinho.push(produtoSelecionado);
+            salvarESincronizar();
+        }
+
+        function removerDoCarrinho(index) {
+            carrinho.splice(index, 1);
+            salvarESincronizar();
+        }
+
+        function salvarESincronizar() {
+            localStorage.setItem('cart', JSON.stringify(carrinho));
+            atualizarCarrinhoVisual();
+        }
+
+        function atualizarCarrinhoVisual() {
+            const listaCarrinho = document.getElementById('itens-carrinho');
+            
+            listaCarrinho.innerHTML = carrinho.map((item, index) => `
+                <li>
+                    ${item.nome} - R$ ${item.preco.toFixed(2)} 
+                    <button style="width:auto" onclick="removerDoCarrinho(${index})">X</button>
+                </li>
+            `).join('');
+            
+            const total = carrinho.reduce((soma, item) => soma + item.preco, 0);
+            document.getElementById('valor-total').innerText = total.toFixed(2);
+        }
+
+        // Inicia o bagui 
+        renderizarPagina();
+    </script>
+</body>
+</html>
